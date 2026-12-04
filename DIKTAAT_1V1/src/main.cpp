@@ -1116,21 +1116,65 @@ void copy() {
           for (int i = 0; i <= 15; i++) {
             // if (toCopy[i]) {
               if (toCopy & (1 << i)) {
-              for (int j = 0; j <= (length / 2 - 1); j++) {
+              uint8_t n = length / 2;
+              uint8_t bankBit = 1 << activeBank;
+              uint8_t destColumn = 4 * (activePtrn - 1) + k;
+              uint8_t saved = 0;
 
-               if (j + pasteOffset > (length / 2 - 1)) {
-                  dest = j + pasteOffset - (length / 2);
+              if (pasteOffset > 0) {
+                for (int b = 0; b < pasteOffset; b++) {
+                  if (seqs[b][i] & bankBit) {
+                    saved |= (1 << b);
+                  }
                 }
-                else if (j + pasteOffset < 0) {
-                  dest = j + pasteOffset + (length / 2);
-                }
-                else {
-                  dest = j + pasteOffset;
-                }
+                for (int j = n - 1; j >= 0; j--) {
+                  if (j + pasteOffset > (n - 1)) {
+                    dest = j + pasteOffset - n;
+                  }
+                  else {
+                    dest = j + pasteOffset;
+                  }
 
-                
-                seqs[dest][4 * (activePtrn - 1) + k] = (seqs[j][4 * (activePtrn - 1) + k] & ~(1 << activeBank)) | (seqs[j][i] & (1 << activeBank)); // Replacing triggers
+                  uint8_t srcBit;
+                  if (j < pasteOffset) {
+                    srcBit = (saved & (1 << j)) ? bankBit : 0;
+                  }
+                  else {
+                    srcBit = seqs[j][i] & bankBit;
+                  }
 
+                  seqs[dest][destColumn] = (seqs[dest][destColumn] & ~bankBit) | srcBit; // Replacing triggers
+                }
+              }
+              else if (pasteOffset < 0) {
+                for (int b = 0; b < -pasteOffset; b++) {
+                  if (seqs[n + pasteOffset + b][i] & bankBit) {
+                    saved |= (1 << b);
+                  }
+                }
+                for (int j = 0; j <= (n - 1); j++) {
+                  if (j + pasteOffset < 0) {
+                    dest = j + pasteOffset + n;
+                  }
+                  else {
+                    dest = j + pasteOffset;
+                  }
+
+                  uint8_t srcBit;
+                  if (j >= n + pasteOffset) {
+                    srcBit = (saved & (1 << (j - (n + pasteOffset)))) ? bankBit : 0;
+                  }
+                  else {
+                    srcBit = seqs[j][i] & bankBit;
+                  }
+
+                  seqs[dest][destColumn] = (seqs[dest][destColumn] & ~bankBit) | srcBit; // Replacing triggers
+                }
+              }
+              else {
+                for (int j = 0; j <= (n - 1); j++) {
+                  seqs[j][destColumn] = (seqs[j][destColumn] & ~bankBit) | (seqs[j][i] & bankBit); // Replacing triggers
+                }
               }
             }
           }
@@ -2880,8 +2924,9 @@ void bootMenu() {
         outs[stripLEDsstep[4]][stripLEDsgroup[4]] = true;
         outs[stripLEDsstep[5]][stripLEDsgroup[5]] = true;
         outs[stripLEDsstep[6]][stripLEDsgroup[6]] = false;
-        outs[stripLEDsstep[7]][stripLEDsgroup[7]] = true;
+        outs[stripLEDsstep[7]][stripLEDsgroup[7]] = false;
         // History:
+        // V1.2 - 11111100
         // V1.1 - 11111101
         // V1.0 - 11111110
         
